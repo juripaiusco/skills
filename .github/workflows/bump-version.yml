@@ -1,0 +1,55 @@
+# Alza automaticamente la versione del plugin quando cambia una skill.
+# Claude Code aggiorna il plugin solo se "version" in .claude-plugin/plugin.json cambia.
+name: Bump plugin version
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "skills/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bump-version
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Controlla se la versione è già stata cambiata
+        id: check
+        run: |
+          BEFORE="${{ github.event.before }}"
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            BEFORE="$(git rev-list --max-parents=0 HEAD | tail -1)"
+          fi
+          OLD="$(git show "$BEFORE:.claude-plugin/plugin.json" 2>/dev/null | jq -r .version || echo "")"
+          NEW="$(jq -r .version .claude-plugin/plugin.json)"
+          echo "Versione prima del push: $OLD - dopo: $NEW"
+          if [ "$OLD" != "$NEW" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Alza la versione patch
+        if: steps.check.outputs.skip == 'false'
+        run: |
+          CURRENT="$(jq -r .version .claude-plugin/plugin.json)"
+          IFS=. read -r MAJOR MINOR PATCH <<< "$CURRENT"
+          NEXT="$MAJOR.$MINOR.$((PATCH + 1))"
+          jq --arg v "$NEXT" '.version = $v' .claude-plugin/plugin.json > plugin.tmp
+          mv plugin.tmp .claude-plugin/plugin.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .claude-plugin/plugin.json
+          git commit -m "Versione plugin $NEXT [skip ci]"
+          git push
+          echo "Versione aggiornata: $CURRENT -> $NEXT"

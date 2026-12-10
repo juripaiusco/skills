@@ -78,7 +78,11 @@ skills/
 
 1. Crea `skills/<nome-skill>/SKILL.md` con `name` uguale al nome della cartella e una `description` che dica subito quando usarla.
 2. Aggiungi una riga alla tabella "Skill disponibili".
-3. Aumenta `version` in `.claude-plugin/plugin.json`, così chi usa il plugin riceve l'aggiornamento.
+3. Fai commit e push su `main`.
+
+La versione in `.claude-plugin/plugin.json` si aggiorna da sola: a ogni push che modifica `skills/`, la GitHub Action `bump-version` alza il numero di patch (es. `1.0.0` → `1.0.1`) e fa un commit. Se vuoi un salto diverso (es. `1.1.0` per una skill nuova), cambia tu `version` nello stesso push e l'Action non la tocca.
+
+Dopo ogni push fai `git pull` prima di modificare di nuovo, perché il commit della versione arriva da GitHub.
 
 ## Licenza
 

@@ -9,5 +9,8 @@
       "source": "./",
       "description": "Skill personali di Juri per scrittura, clienti e processi di lavoro."
     }
-  ]
+  ],
+  "metadata": {
+    "description": "Skill personali di Juri per scrittura, decisioni e processi di lavoro."
+  }
 }

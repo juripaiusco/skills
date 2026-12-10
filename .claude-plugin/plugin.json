@@ -1,0 +1,10 @@
+{
+  "name": "juri-skills",
+  "version": "1.0.0",
+  "description": "Skill personali di Juri per scrittura, clienti e processi di lavoro.",
+  "author": {
+    "name": "Juri"
+  },
+  "repository": "https://github.com/juripaiusco/skills",
+  "license": "MIT"
+}

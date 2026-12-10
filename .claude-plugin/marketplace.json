@@ -1,0 +1,13 @@
+{
+  "name": "juripaiusco-skills",
+  "owner": {
+    "name": "Juri"
+  },
+  "plugins": [
+    {
+      "name": "juri-skills",
+      "source": "./",
+      "description": "Skill personali di Juri per scrittura, clienti e processi di lavoro."
+    }
+  ]
+}

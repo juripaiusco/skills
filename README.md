@@ -1,2 +1,85 @@
 # skills
-LLM skills
+
+Raccolta di skill per agenti AI (Claude Code, Claude, ChatGPT, Codex, GitHub Copilot) nel formato aperto [Agent Skills](https://agentskills.io): ogni skill è una cartella con un file `SKILL.md`.
+
+## Skill disponibili
+
+| Skill | A cosa serve |
+|---|---|
+| [human-writing](skills/human-writing/SKILL.md) | Scrive e rivede email, post, articoli e documenti togliendo i tic tipici dei testi generati da AI, senza cambiare fatti, fonti e voce dell'autore. Basata su [Wikipedia: Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing). |
+
+## Installazione
+
+### Claude Code (plugin, aggiornabile)
+
+Dentro Claude Code:
+
+```
+/plugin marketplace add juripaiusco/skills
+/plugin install juri-skills@juripaiusco-skills
+```
+
+Per aggiornare dopo un push:
+
+```
+/plugin marketplace update juripaiusco-skills
+```
+
+Installate come plugin, le skill si richiamano con il prefisso del plugin, per esempio `/juri-skills:human-writing`.
+
+### Con la CLI `skills` (Claude Code, Codex, Cursor e altri)
+
+```bash
+npx skills add juripaiusco/skills                        # tutte
+npx skills add juripaiusco/skills --skill human-writing  # una sola
+```
+
+Per aggiornare si rilancia lo stesso comando.
+
+### Manuale
+
+Copia la cartella della skill nella cartella prevista dallo strumento:
+
+| Strumento | Cartella |
+|---|---|
+| Claude Code (tutti i progetti) | `~/.claude/skills/` |
+| Claude Code (un progetto) | `.claude/skills/` |
+| Codex | `.agents/skills/` |
+| GitHub Copilot | `.github/skills/` |
+
+```bash
+git clone https://github.com/juripaiusco/skills.git
+cp -r skills/skills/human-writing ~/.claude/skills/
+```
+
+### App Claude e ChatGPT
+
+Comprimi la cartella della skill in uno zip (con `SKILL.md` al primo livello della cartella) e caricala dalla sezione skill dell'app.
+
+### API
+
+Il contenuto di `SKILL.md`, senza il frontmatter, si può passare come istruzioni di sistema (`instructions` nella Responses API di OpenAI, `system` nell'API di Anthropic).
+
+## Struttura
+
+```
+.claude-plugin/
+  plugin.json        # manifest del plugin Claude Code
+  marketplace.json   # rende il repo installabile con /plugin marketplace add
+skills/
+  <nome-skill>/
+    SKILL.md         # obbligatorio: frontmatter (name, description) + istruzioni
+    scripts/         # facoltativo: codice eseguibile
+    references/      # facoltativo: documenti di riferimento
+    assets/          # facoltativo: template e risorse
+```
+
+## Aggiungere una skill
+
+1. Crea `skills/<nome-skill>/SKILL.md` con `name` uguale al nome della cartella e una `description` che dica subito quando usarla.
+2. Aggiungi una riga alla tabella "Skill disponibili".
+3. Aumenta `version` in `.claude-plugin/plugin.json`, così chi usa il plugin riceve l'aggiornamento.
+
+## Licenza
+
+MIT

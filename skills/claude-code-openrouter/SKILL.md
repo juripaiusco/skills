@@ -66,19 +66,43 @@ Non usare un file `.env`: l'installer nativo di Claude Code non lo legge.
 - Su un modello non supportato il parametro viene ignorato e la richiesta va a velocità e prezzo standard.
 - Controlla le tariffe Opus sulla pagina prezzi prima di usarla in produzione.
 
-## 5. Statusline con il costo in tempo reale
-Prendi lo script `statusline.sh` dalla cartella `claude-code` del repo `openrouter-examples` e aggiungi in `~/.claude/settings.json`:
+## 5. Monitoraggio: token, sub-agenti, spesa e contesto
+
+Questa skill include `scripts/statusline.sh`, che mostra una riga così:
+
+```
+Sonnet | ctx 30% (61k/200k) | main 104k | sub 4k | sessione $0.43 | OR tot $12.80 (resto $37.20)
+```
+
+- `ctx`: contesto occupato rispetto alla finestra del modello (verde < 60%, giallo < 80%, rosso oltre: valuta `/compact`).
+- `main`: token della conversazione principale (input + cache + output).
+- `sub`: token consumati dai sub-agenti (letti dai loro transcript).
+- `sessione`: costo della sessione calcolato da Claude Code. OpenRouter non applica ricarichi sui token, quindi è vicino alla spesa reale (escluse le commissioni sui crediti).
+- `OR tot` / `resto`: speso reale sulla key e credito residuo (se la key ha un limite), da `GET https://openrouter.ai/api/v1/key`, aggiornato ogni 60 s.
+
+Installazione (richiede `jq` e `curl`; su macOS `brew install jq`):
+
+```bash
+cp scripts/statusline.sh ~/.claude/statusline.sh && chmod +x ~/.claude/statusline.sh
+```
+
+In `~/.claude/settings.json`:
 
 ```json
 {
-  "statusLine": {
-    "type": "command",
-    "command": "/percorso/statusline.sh"
-  }
+  "statusLine": { "type": "command", "command": "~/.claude/statusline.sh" }
 }
 ```
 
-Mostra provider, modello, costo progressivo e sconto da cache.
+Lo script usa `OPENROUTER_API_KEY` (o `ANTHROPIC_AUTH_TOKEN`) solo per leggere l'utilizzo; non la stampa né la salva.
+
+In alternativa c'è lo script ufficiale di OpenRouter (cartella `claude-code` del repo `openrouter-examples`): mostra provider, modello, costo e sconto da cache, ma non separa i sub-agenti.
+
+### In VS Code
+- La statusline compare quando Claude Code gira come CLI, cioè con `claude` lanciato nel terminale integrato di VS Code. Se usi il pannello grafico dell'estensione e la riga non appare, passa al terminale integrato.
+- Le variabili d'ambiente devono essere visibili a VS Code: se lo apri dal Dock su macOS potrebbe non leggere `~/.zshrc`. Avvialo con `code .` da un terminale, oppure usa il blocco `env` di `.claude/settings.local.json`, che vale in entrambi i casi.
+- Comandi utili in sessione: `/context` (dettaglio di cosa occupa il contesto), `/cost` (costo e durata), `/status` (verifica OpenRouter).
+- Dettaglio per singola richiesta e modello: https://openrouter.ai/activity.
 
 ## 6. GitHub Action (CI)
 

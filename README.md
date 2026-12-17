@@ -8,6 +8,7 @@ Raccolta di skill per agenti AI (Claude Code, Claude, ChatGPT, Codex, GitHub Cop
 |---|---|
 | [human-writing](skills/human-writing/SKILL.md) | Scrive e rivede email, post, articoli e documenti togliendo i tic tipici dei testi generati da AI, senza cambiare fatti, fonti e voce dell'autore. Basata su [Wikipedia: Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing). |
 | [get-more-perspectives](skills/get-more-perspectives/SKILL.md) | Mette alla prova una decisione con un panel virtuale di 5 consulenti (Operator, Skeptic, Visionary, Customer Advocate, Finance Mind): prima raccomandazione, voti e condizione chiave, poi la posizione di ciascuno. Adattata da una skill di Gemini. |
+| [claude-code-openrouter](skills/claude-code-openrouter/SKILL.md) | Configura Claude Code, Agent SDK e GitHub Action per usare i modelli Claude tramite OpenRouter: variabili d'ambiente, modelli, Fast Mode, statusline dei costi e risoluzione problemi. Basata sul [tutorial OpenRouter](https://openrouter.ai/blog/tutorials/claude-code-openrouter/). |
 
 ## Installazione
 

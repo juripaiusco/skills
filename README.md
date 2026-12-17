@@ -38,6 +38,14 @@ npx skills add juripaiusco/skills --skill human-writing  # una sola
 
 Per aggiornare si rilancia lo stesso comando.
 
+### Claude Code + OpenRouter (installer)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/juripaiusco/skills/main/skills/claude-code-openrouter/scripts/install.sh | bash
+```
+
+Installa la skill `claude-code-openrouter`, la statusline dei costi e le variabili OpenRouter. Dettagli nella [skill](skills/claude-code-openrouter/SKILL.md).
+
 ### Manuale
 
 Copia la cartella della skill nella cartella prevista dallo strumento:

@@ -15,6 +15,14 @@ Fonte: tutorial ufficiale OpenRouter, https://openrouter.ai/blog/tutorials/claud
 - Account OpenRouter con crediti e una API key (inizia con `sk-or-`). Non serve un abbonamento Anthropic.
 - Niente proxy locale, Docker o porte: OpenRouter espone un endpoint compatibile con l'API Anthropic. Il vecchio `claude-code-router` non serve più.
 
+## Installazione rapida (un comando)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/juripaiusco/skills/main/skills/claude-code-openrouter/scripts/install.sh | bash
+```
+
+Installa la skill in `~/.claude/skills/`, la statusline (con backup di `settings.json`), `jq` se manca, e chiede la API key OpenRouter per scrivere le variabili in `~/.zshrc`/`~/.bashrc` (blocco delimitato, rimovibile). Opzioni dopo `| bash -s --`: `--project DIR` (variabili solo nel progetto, con `.gitignore`), `--no-env`, `--no-statusline`, `--uninstall`.
+
 ## 1. Variabili d'ambiente
 
 Globale, in `~/.zshrc` o `~/.bashrc`:

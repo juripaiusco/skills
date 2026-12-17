@@ -21,7 +21,7 @@ Fonte: tutorial ufficiale OpenRouter, https://openrouter.ai/blog/tutorials/claud
 curl -fsSL https://raw.githubusercontent.com/juripaiusco/skills/main/skills/claude-code-openrouter/scripts/install.sh | bash
 ```
 
-Installa la skill in `~/.claude/skills/`, la statusline (con backup di `settings.json`), `jq` se manca, e chiede la API key OpenRouter per scrivere le variabili in `~/.zshrc`/`~/.bashrc` (blocco delimitato, rimovibile). Opzioni dopo `| bash -s --`: `--project DIR` (variabili solo nel progetto, con `.gitignore`), `--no-env`, `--no-statusline`, `--uninstall`.
+Installa la skill in `~/.claude/skills/`, la statusline (con backup di `settings.json`), `jq` se manca, chiede la API key OpenRouter e la scrive nel blocco `env` di `~/.claude/settings.json` (vale per CLI ed estensione VS Code), poi imposta `claudeCode.disableLoginPrompt` in VS Code. Opzioni dopo `| bash -s --`: `--shell` (variabili in `~/.zshrc`, solo CLI), `--project DIR` (variabili solo nel progetto, con `.gitignore`), `--no-env`, `--no-statusline`, `--uninstall`.
 
 ## 1. Variabili d'ambiente
 
@@ -106,11 +106,17 @@ Lo script usa `OPENROUTER_API_KEY` (o `ANTHROPIC_AUTH_TOKEN`) solo per leggere l
 
 In alternativa c'è lo script ufficiale di OpenRouter (cartella `claude-code` del repo `openrouter-examples`): mostra provider, modello, costo e sconto da cache, ma non separa i sub-agenti.
 
-### In VS Code
-- La statusline compare quando Claude Code gira come CLI, cioè con `claude` lanciato nel terminale integrato di VS Code. Se usi il pannello grafico dell'estensione e la riga non appare, passa al terminale integrato.
-- Le variabili d'ambiente devono essere visibili a VS Code: se lo apri dal Dock su macOS potrebbe non leggere `~/.zshrc`. Avvialo con `code .` da un terminale, oppure usa il blocco `env` di `.claude/settings.local.json`, che vale in entrambi i casi.
-- Comandi utili in sessione: `/context` (dettaglio di cosa occupa il contesto), `/cost` (costo e durata), `/status` (verifica OpenRouter).
-- Dettaglio per singola richiesta e modello: https://openrouter.ai/activity.
+### Estensione Claude Code per VS Code (pannello chat)
+Differenze rispetto alla CLI (fonte: docs ufficiali code.claude.com, VS Code):
+- **Variabili**: l'estensione non legge in modo affidabile `~/.zshrc`. Mettile nel blocco `env` di `~/.claude/settings.json`, condiviso da estensione e CLI (è il default dell'installer). In alternativa c'è l'impostazione VS Code `claudeCode.environmentVariables` (lista di `{name, value}`).
+- **Login**: imposta `claudeCode.disableLoginPrompt: true` nelle impostazioni utente di VS Code, altrimenti il pannello chiede di accedere ad Anthropic. Il login è condiviso con la CLI: se ne avevi uno, `/` > Sign out.
+- **Verifica**: `/` > Status nel pannello.
+- **Statusline**: è una funzione della CLI; nel pannello non compare. Al suo posto:
+  - indicatore del contesto nel prompt box: appare oltre la soglia `claudeCode.contextUsageThreshold` (default 50%; abbassala per vederlo prima), cliccandolo puoi fare Compact;
+  - `/usage`: con un provider di terze parti mostra costo e token della sessione;
+  - sub-agenti e task in background si seguono dal pannello; il dettaglio per richiesta e modello (anche dei sub-agenti) è su https://openrouter.ai/activity.
+- **Statusline completa (token main/sub, spesa OpenRouter)**: apri `claude` nel terminale integrato di VS Code, che si collega da solo all'estensione (diff nell'editor, diagnostica). Con `claudeCode.useTerminal: true` l'icona Claude apre direttamente il terminale. Serve la CLI standalone installata.
+- Su provider terzi non ci sono barre di utilizzo del piano, dettatura vocale e ripresa delle sessioni cloud.
 
 ## 6. GitHub Action (CI)
 

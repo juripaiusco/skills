@@ -5,7 +5,9 @@
 #   curl -fsSL https://raw.githubusercontent.com/juripaiusco/skills/main/skills/claude-code-openrouter/scripts/install.sh | bash
 #
 # Opzioni (dopo "bash -s --" se via curl):
-#   --project DIR   configura OpenRouter solo per il progetto DIR (.claude/settings.local.json) invece che nella shell
+#   (default)       variabili nel blocco "env" di ~/.claude/settings.json: valgono per CLI ed estensione VS Code
+#   --shell         variabili in ~/.zshrc / ~/.bashrc (solo CLI da terminale)
+#   --project DIR   variabili solo per il progetto DIR (.claude/settings.local.json)
 #   --no-env        non toccare variabili/chiave (installa solo skill e statusline)
 #   --no-statusline non installare la statusline
 #   --uninstall     rimuove skill, statusline e blocco nella shell
@@ -20,10 +22,11 @@ STATUSLINE="$CLAUDE_DIR/statusline-openrouter.sh"
 MARK_START="# >>> claude-code-openrouter >>>"
 MARK_END="# <<< claude-code-openrouter <<<"
 
-PROJECT=""; DO_ENV=1; DO_STATUS=1; UNINSTALL=0
+PROJECT=""; USE_SHELL=0; DO_ENV=1; DO_STATUS=1; UNINSTALL=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --project) PROJECT="$2"; shift 2 ;;
+    --shell) USE_SHELL=1; shift ;;
     --no-env) DO_ENV=0; shift ;;
     --no-statusline) DO_STATUS=0; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
@@ -52,6 +55,32 @@ fetch() { # fetch <path nel repo> <destinazione>; usa copia locale se lo script 
   if [ -n "$here" ] && [ -f "$local_file" ]; then cp "$local_file" "$2"; else curl -fsSL "$REPO_RAW/$1" -o "$2"; fi
 }
 
+ENV_KEYS='["ANTHROPIC_BASE_URL","ANTHROPIC_AUTH_TOKEN","OPENROUTER_API_KEY","ANTHROPIC_API_KEY","ANTHROPIC_DEFAULT_OPUS_MODEL","ANTHROPIC_DEFAULT_SONNET_MODEL","ANTHROPIC_DEFAULT_HAIKU_MODEL","CLAUDE_CODE_SUBAGENT_MODEL"]'
+write_env_json() { # write_env_json <file> <key>
+  local P="$1"; mkdir -p "$(dirname "$P")"; [ -f "$P" ] || echo '{}' > "$P"
+  cp "$P" "$P.bak.$(date +%Y%m%d%H%M%S)"
+  jq --arg k "$2" '.env = ((.env // {}) + {
+      ANTHROPIC_BASE_URL:"https://openrouter.ai/api", ANTHROPIC_AUTH_TOKEN:$k, OPENROUTER_API_KEY:$k, ANTHROPIC_API_KEY:"",
+      ANTHROPIC_DEFAULT_OPUS_MODEL:"~anthropic/claude-opus-latest",
+      ANTHROPIC_DEFAULT_SONNET_MODEL:"~anthropic/claude-sonnet-latest",
+      ANTHROPIC_DEFAULT_HAIKU_MODEL:"~anthropic/claude-haiku-latest",
+      CLAUDE_CODE_SUBAGENT_MODEL:"~anthropic/claude-opus-latest"})' "$P" > "$P.tmp" && mv "$P.tmp" "$P"
+  chmod 600 "$P"
+}
+
+# Impostazioni utente di VS Code (macOS / Linux)
+VSCODE_SETTINGS=""
+for d in "$HOME/Library/Application Support/Code/User" "$HOME/.config/Code/User"; do [ -d "$d" ] && VSCODE_SETTINGS="$d/settings.json" && break; done
+vscode_set() { # vscode_set <jq filter>; non tocca file con commenti (JSONC)
+  [ -n "$VSCODE_SETTINGS" ] || { warn "VS Code non trovato: imposta a mano claudeCode.disableLoginPrompt=true"; return; }
+  [ -f "$VSCODE_SETTINGS" ] || echo '{}' > "$VSCODE_SETTINGS"
+  if jq -e . "$VSCODE_SETTINGS" >/dev/null 2>&1; then
+    cp "$VSCODE_SETTINGS" "$VSCODE_SETTINGS.bak.$(date +%Y%m%d%H%M%S)"
+    jq "$1" "$VSCODE_SETTINGS" > "$VSCODE_SETTINGS.tmp" && mv "$VSCODE_SETTINGS.tmp" "$VSCODE_SETTINGS"; return 0
+  fi
+  warn "settings.json di VS Code contiene commenti: aggiungi a mano \"claudeCode.disableLoginPrompt\": true"; return 1
+}
+
 # ---------- Disinstallazione
 if [ "$UNINSTALL" = 1 ]; then
   rm -rf "$SKILL_DIR" "$STATUSLINE"; ok "Skill e statusline rimosse"
@@ -59,6 +88,11 @@ if [ "$UNINSTALL" = 1 ]; then
     jq --arg c "$STATUSLINE" 'if .statusLine.command==$c then del(.statusLine) else . end' "$SETTINGS" > "$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"
     ok "statusLine tolta da $SETTINGS"
   fi
+  if [ -f "$SETTINGS" ] && command -v jq >/dev/null; then
+    jq --argjson ks "$ENV_KEYS" 'if .env then .env |= with_entries(select(.key as $k | $ks | index($k) | not)) else . end' "$SETTINGS" > "$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"
+    ok "Variabili OpenRouter tolte da $SETTINGS"
+  fi
+  vscode_set 'del(.["claudeCode.disableLoginPrompt"])' && ok "claudeCode.disableLoginPrompt tolto da VS Code"
   remove_rc_block; ok "Blocco rimosso da $RC (riapri il terminale)"
   exit 0
 fi
@@ -105,18 +139,15 @@ if [ "$DO_ENV" = 1 ]; then
     [[ "$KEY" == sk-or-* ]] || warn "La key non inizia con sk-or-: controlla che sia di OpenRouter"
     if [ -n "$PROJECT" ]; then
       say "Configuro OpenRouter solo per il progetto $PROJECT"
-      P="$PROJECT/.claude/settings.local.json"; mkdir -p "$PROJECT/.claude"; [ -f "$P" ] || echo '{}' > "$P"
-      jq --arg k "$KEY" '.env = ((.env // {}) + {
-          ANTHROPIC_BASE_URL:"https://openrouter.ai/api", ANTHROPIC_AUTH_TOKEN:$k, OPENROUTER_API_KEY:$k, ANTHROPIC_API_KEY:"",
-          ANTHROPIC_DEFAULT_OPUS_MODEL:"~anthropic/claude-opus-latest",
-          ANTHROPIC_DEFAULT_SONNET_MODEL:"~anthropic/claude-sonnet-latest",
-          ANTHROPIC_DEFAULT_HAIKU_MODEL:"~anthropic/claude-haiku-latest",
-          CLAUDE_CODE_SUBAGENT_MODEL:"~anthropic/claude-opus-latest"})' "$P" > "$P.tmp" && mv "$P.tmp" "$P"
-      chmod 600 "$P"
+      write_env_json "$PROJECT/.claude/settings.local.json" "$KEY"
       if [ -d "$PROJECT/.git" ] && ! grep -qs 'settings.local.json' "$PROJECT/.gitignore"; then
         echo ".claude/settings.local.json" >> "$PROJECT/.gitignore"; ok "Aggiunto .claude/settings.local.json a .gitignore"
       fi
-      ok "Variabili scritte in $P"
+      ok "Variabili scritte in $PROJECT/.claude/settings.local.json"
+    elif [ "$USE_SHELL" = 0 ]; then
+      say "Scrivo le variabili nel blocco env di $SETTINGS (CLI + estensione VS Code)"
+      write_env_json "$SETTINGS" "$KEY"
+      ok "Variabili scritte (file con permessi 600, backup in $SETTINGS.bak.*)"
     else
       say "Scrivo le variabili in $RC"
       remove_rc_block
@@ -144,9 +175,14 @@ EOF
   fi
 fi
 
+# ---------- 5. Estensione VS Code: niente schermata di login Anthropic
+if [ "$DO_ENV" = 1 ] && [ -n "${KEY:-}" ]; then
+  vscode_set '.["claudeCode.disableLoginPrompt"]=true' && ok "VS Code: claudeCode.disableLoginPrompt = true"
+fi
+
 echo
 say "Fatto. Prossimi passi:"
-echo "  1. Riapri il terminale (o: source $RC). In VS Code chiudilo e riaprilo con 'code .' da terminale."
-echo "  2. Avvia 'claude'; se in passato hai fatto login con Anthropic esegui /logout e riavvia."
-echo "  3. /status deve mostrare 'Anthropic base URL: https://openrouter.ai/api'."
+echo "  1. Chiudi e riapri VS Code (o Developer: Reload Window)."
+echo "  2. Se avevi fatto login con Anthropic: nel pannello Claude digita / > Sign out (o 'claude /logout' da terminale), poi riapri."
+echo "  3. / > Status deve mostrare 'Anthropic base URL: https://openrouter.ai/api'. Costi e token: /usage."
 echo "  Disinstallare: bash $SKILL_DIR/scripts/install.sh --uninstall"
